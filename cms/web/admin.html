@@ -1,0 +1,117 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>포트폴리오 편집</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fb;color:#20223b;font:16px/1.55 system-ui,sans-serif;word-break:keep-all;letter-spacing:-.035em}
+header,footer,.row,aside,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:20px max(5%,calc(50% - 550px));background:#171831;color:white;justify-content:space-between}
+header strong{font-size:21px}a{color:inherit;text-underline-offset:4px;font-size:14px}
+main{width:min(1100px,92%);margin:32px auto 150px;display:grid;grid-template-columns:210px 1fr;gap:28px}
+aside{align-self:start;position:sticky;top:24px;display:grid;gap:4px}
+button,.upload{font:inherit;letter-spacing:inherit;cursor:pointer;border:1px solid #dcddea;border-radius:10px;background:white;padding:10px 16px;color:#363951;font-size:15px;font-weight:600}
+button:hover,.upload:hover{border-color:#6853d5;color:#5542c8}button:disabled{opacity:.5;cursor:wait}
+aside button{text-align:left;border:0;background:transparent;font-size:16px;padding:13px 18px}
+.on{background:#e7e3ff;color:#5137be}.primary,.primary:hover{background:#5b43cd;color:white;border-color:transparent}
+section{min-width:0}article{padding:26px;background:white;border-radius:16px;border:1px solid #e0e1ee;margin-top:16px}
+h1{font-size:26px;margin:0}p,small{font-size:14px;color:#606480;margin:6px 0 14px}
+nav{gap:7px}nav button{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+label{display:block;font-size:15px;font-weight:600;margin:0 0 18px}
+input,textarea{width:100%;display:block;color:#23233a;font-family:inherit;font-size:16px;font-weight:400;line-height:1.65;border:1px solid #d7d9e6;border-radius:9px;padding:11px 14px;margin-top:6px;background:#fcfcff}
+textarea{resize:vertical;min-height:200px}input:focus,textarea:focus{outline:2px solid #9789f0}
+.row{border-top:1px solid #eeeef5;margin-top:20px;padding-top:18px}.row button{font-size:14px;padding:7px 12px}
+.danger{margin-left:auto;color:#ab3544}
+figure{margin:0;display:grid;gap:6px}img{width:110px;height:110px;object-fit:contain;border-radius:9px;background:#f3f4fa}
+.upload{margin:0;position:relative;overflow:hidden}.upload input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}.upload:focus-within{outline:2px solid #6853d5}
+footer{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:16px max(4%,calc(50% - 550px));box-shadow:0 -3px 20px #2020400c;border-top:1px solid #e2e4ee}
+output{margin-right:auto;font-size:14px;color:#50449e}footer button{flex-shrink:0}
+@media(max-width:750px){main{display:block;margin-top:16px;margin-bottom:200px}aside{position:static;display:flex;margin-bottom:20px}aside button,button{padding:9px;font-size:14px}article{padding:16px}footer{gap:6px}output{width:100%}footer button{flex:1;padding:10px 6px}h1{font-size:23px}}
+</style>
+<header><strong>포트폴리오 편집</strong><a href="/" target="_blank" rel="noopener">현재 사이트 보기 ↗</a></header>
+<main><aside></aside><section id="editor"></section></main>
+<footer><output aria-live="polite">내용을 불러오는 중…</output><button id="save">초안 저장</button><button id="preview">미리보기</button><button id="publish" class="primary">사이트 반영</button></footer>
+<script>
+const $=s=>document.querySelector(s),editor=$('#editor'),statusEl=$('output')
+const names={about:'홈 · 소개',work:'경력',student:'대학 활동',etc:'자격·교육',intro:'자기소개서',life:'취미'}
+const fields={name:'이름',tag:'첫 화면 핵심 역량',heading:'소개 제목',bio:'소개 본문과 학력',phone:'전화번호',email:'이메일',location:'거주 지역'}
+let state,d,k='about',idx=0,dirty=false,busy=false
+function el(tag,parent,text,cl){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cl)n.className=cl;parent.append(n);return n}
+function btn(parent,text,fn,cl){const b=el('button',parent,text,cl);b.onclick=fn;return b}
+function say(text){statusEl.textContent=text}
+function lock(v){busy=v;document.querySelectorAll('footer button').forEach(b=>b.disabled=v||!d);$('main').inert=v}
+function changed(){dirty=true;say('저장하지 않은 변경 사항이 있어요')}
+function stamp(t){return t?'초안 저장됨 · '+new Date(t).toLocaleString('ko-KR'):'현재 사이트에서 불러왔어요'}
+function field(parent,obj,key,title,multi=false){
+ const l=el('label',parent,title),n=el(multi?'textarea':'input',l)
+ n.value=obj[key];if(multi)n.rows=10
+ n.oninput=()=>{obj[key]=n.value;changed();if(key==='title')$('nav .on').textContent=n.value||'제목 없음'}
+}
+async function request(url,body){
+ const res=await fetch(url,body?{method:'POST',headers:{'X-Editor':'1','Content-Type':body instanceof Blob?'image/jpeg':'application/json'},body:body instanceof Blob?body:JSON.stringify(body)}:{})
+ if(!res.ok)throw Error(res.status===409?'다른 곳에서 수정했습니다. 편집한 글을 복사한 뒤 새로고침하세요.':res.status===403?'본인 계정으로 다시 로그인해 주세요.':'처리하지 못했습니다. 연결과 입력 내용을 확인하고 다시 시도하세요.')
+ return res.json()
+}
+async function upload(files,item){
+ if(item&&files.length+item.photos.length>8)return alert('항목당 사진을 8장까지 넣을 수 있어요.')
+ lock(true)
+ try{
+ for(const file of files){
+ say('사진을 저장하고 있어요…')
+ const img=await createImageBitmap(file),c=document.createElement('canvas'),ratio=Math.min(1,1800/Math.max(img.width,img.height))
+ c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio))
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);img.close()
+ const blob=await new Promise(done=>c.toBlob(done,'image/jpeg',.88))
+ if(!blob)throw Error('사진을 읽을 수 없습니다.')
+ const r=await request('/api/photo',blob)
+ if(item)item.photos.push(r.path);else d.photo=r.path
+ changed()
+ }
+ }catch(err){say('사진 추가 실패 · JPG, PNG 또는 WebP로 다시 시도하세요.')}finally{draw();lock(false)}
+}
+function photos(box,item){
+ const row=el('div',box,null,'row')
+ ;(item?item.photos:[d.photo]).forEach((path,i)=>{
+ const f=el('figure',row),im=el('img',f);im.src=path;im.alt=item?'첨부 사진 '+(i+1):'프로필'
+ if(item||path!='/profile.png')btn(f,item?'목록에서 빼기':'기본 사진',()=>{if(item)item.photos.splice(i,1);else d.photo='/profile.png';changed();draw()})
+ })
+ if(!item||item.photos.length<8){
+ const l=el('label',row,item?'사진 추가':'프로필 사진 변경','upload'),n=el('input',l)
+ n.type='file';n.accept='image/jpeg,image/png,image/webp';n.multiple=!!item
+ n.onchange=()=>upload([...n.files],item)
+ }
+ el('p',box,'사진은 선택 즉시 업로드됩니다. '+(item?'항목당 최대 8장. ':'')+'변경한 구성을 유지하려면 초안을 저장하세요.')
+}
+function draw(){
+ const side=$('aside');side.replaceChildren();editor.replaceChildren()
+ for(const [key,label] of Object.entries(names))btn(side,label,()=>{k=key;idx=0;draw()},k===key?'on':'')
+ el('h1',editor,names[k]);el('p',editor,'초안은 다른 기기에서도 이어서 편집할 수 있어요. 사이트 반영을 누르면 모든 탭의 글과 사진이 인터넷에 공개됩니다.')
+ if(k==='about'){
+ const box=el('article',editor);for(const [key,label] of Object.entries(fields))field(box,d,key,label,key==='bio')
+ photos(box);return
+ }
+ const arr=d[k],nav=el('nav',editor)
+ arr.forEach((item,i)=>btn(nav,item.title||'제목 없음',()=>{idx=i;draw()},i===idx?'on':''))
+ btn(nav,'＋ 항목 추가',()=>{if(arr.length>=80)return;idx=arr.push({title:'',body:'',photos:[]})-1;changed();draw();$('article input').focus()})
+ const item=arr[idx];if(!item)return
+ const box=el('article',editor);field(box,item,'title','항목 제목');field(box,item,'body','상세 내용',true);photos(box,item)
+ const row=el('div',box,null,'row')
+ function move(j){arr.splice(idx,1);arr.splice(j,0,item);idx=j;changed();draw()}
+ if(idx)btn(row,'앞으로 이동',()=>move(idx-1))
+ if(idx<arr.length-1)btn(row,'뒤로 이동',()=>move(idx+1))
+ btn(row,'항목 삭제',()=>{if(confirm('이 항목을 초안에서 삭제할까요?')){arr.splice(idx,1);idx=Math.max(0,idx-1);changed();draw()}},'danger')
+}
+async function save(publish=false){
+ if(!d||busy)return false
+ if(publish){
+ for(const key of Object.keys(names))if(key!=='about'&&d[key].some(x=>!x.title.trim())){say(names[key]+'에 빈 제목이 있습니다.');return false}
+ if(!d.name.trim()){say('이름을 입력하세요.');return false}
+ if(!confirm('모든 탭의 초안을 공개 포트폴리오에 반영할까요?'))return false
+ }
+ lock(true);say('저장 중…')
+ try{const r=await request('/api/content',{draft:d,publish,version:state.version});state.version=r.version;dirty=false;say(publish?'사이트 반영 완료':stamp(r.updated));return true}
+ catch(e){say(e.message);return false}finally{lock(false)}
+}
+$('#save').onclick=()=>save()
+$('#publish').onclick=()=>save(true)
+$('#preview').onclick=async()=>{const win=window.open('about:blank','_blank');if(win)win.opener=null;if(!dirty||await save()){const path='/draft/#'+k;if(win)win.location.replace(path);else location.href=path}else win?.close()}
+window.onbeforeunload=e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}}
+lock(true)
+request('/api/content').then(r=>{state=r;d=r.draft;draw();say(stamp(r.updated))}).catch(e=>say(e.message)).finally(()=>lock(false))
+</script></html>
