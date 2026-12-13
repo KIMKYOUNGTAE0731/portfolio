@@ -4,6 +4,21 @@ const valid=d=>d&&typeof d.otherWork==='string'&&Object.keys(assets.seed).every(
 const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paras=s=>s.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+e(t).replaceAll('\n','<br>')+'</p>').join('')
 function upgradeWork(d){
+ if(!d.eventFocus){
+ if(d.tag===assets.seed.tag)d.tag='행사 기획 · 현장 운영 · 대학행정'
+ if(d.bio===assets.seed.bio)d.bio=`가톨릭대학교 대학혁신지원사업행정팀에서 학생 프로그램을 기획하고 현장을 운영합니다. 제가 가장 자신 있는 일은 학생들을 직접 만나 참여를 이끌어내는 일입니다.
+
+대학 시절에는 축제기획단장을 맡았고, 지금은 학생들과 함께 캠퍼스의 개선점을 찾는 의견수렴 행사부터 아이디어를 제안하는 경진대회까지 직접 기획하고 진행합니다.
+
+가톨릭대학교 법학과 졸업 · 육군 만기 전역`
+ const strength=d.intro.find(x=>x.title==='강점')
+ if(strength&&strength.body===assets.seed.intro[2].body)strength.body=`제 강점은 행사를 준비할 때 참여자의 입장에서 현장을 그려 보고, 직접 운영까지 맡는 것입니다.
+
+교내 의견수렴 행사를 준비하면서 수업 사이에 잠깐 들른 학생도 부담 없이 의견을 남길 수 있도록 스티커 설문판을 마련했습니다. 현장에서 학생들을 만나 참여를 안내했고, 이틀 동안 208명이 의견을 남겼습니다.
+
+CUK 혁신아이디어 경진대회에서는 약 50명의 학생이 참여하는 행사를 기획하고 운영했습니다. 참가자 만족도는 4점 만점에 3.86점이었습니다.`
+ d.eventFocus=true
+ }
  if(typeof d.otherWork==='string')return
  const old=assets.seed.work[2]
  d.otherWork=old.body.split('\n\n').at(-1)
@@ -64,7 +79,7 @@ export default {async fetch(req,env){
  const file=await b.get(path.slice(1));return file?send(file.body,'image/jpeg'):json({},404)}
  if(!['/','/index.html','/preview/','/preview','/draft/','/api/content'].includes(path))return json({},404)
  const obj=await b.get('content-v1.json')
- const state=obj?await obj.json():{live:assets.seed,draft:assets.seed,updated:null,published:null}
+ const state=obj?await obj.json():{live:structuredClone(assets.seed),draft:structuredClone(assets.seed),updated:null,published:null}
  upgradeWork(state.live);upgradeWork(state.draft)
  if(path==='/api/content'){
  if(req.method==='GET')return json({...state,version:obj?.etag||''})
