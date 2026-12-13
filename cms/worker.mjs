@@ -1,8 +1,18 @@
 const groups=['work','student','etc','intro','life']
 const photo=p=>typeof p==='string'&&/^\/media\/[a-f0-9-]{36}$/.test(p)
-const valid=d=>d&&Object.keys(assets.seed).every(k=>groups.includes(k)?Array.isArray(d[k])&&d[k].length<=80&&d[k].every(i=>i&&typeof i.title==='string'&&typeof i.body==='string'&&Array.isArray(i.photos)&&i.photos.length<=8&&i.photos.every(photo)):typeof d[k]==='string')&&(d.photo==='/profile.png'||photo(d.photo))
+const valid=d=>d&&typeof d.otherWork==='string'&&Object.keys(assets.seed).every(k=>groups.includes(k)?Array.isArray(d[k])&&d[k].length<=80&&d[k].every(i=>i&&typeof i.title==='string'&&typeof i.body==='string'&&Array.isArray(i.photos)&&i.photos.length<=8&&i.photos.every(photo)):typeof d[k]==='string')&&(d.photo==='/profile.png'||photo(d.photo))
 const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paras=s=>s.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+e(t).replaceAll('\n','<br>')+'</p>').join('')
+function upgradeWork(d){
+ if(typeof d.otherWork==='string')return
+ const old=assets.seed.work[2]
+ d.otherWork=old.body.split('\n\n').at(-1)
+ const card=d.work.find(x=>x.title.trim()==='기타 행정업무')
+ if(card){
+ card.title='홈페이지 제작 및 배포 경험'
+ if(card.body===old.body)card.body='대학 홈페이지 개편\n기존 CMS에서 공지사항과 학사일정, 바로가기 메뉴를 직접 개편해 외주비 400만 원을 절감했습니다.\n\n개인 포트폴리오 제작 및 배포\nChatGPT를 활용해 포트폴리오를 제작하고 ChatGPT Sites에 배포했습니다. GitHub에서 소스코드를 관리하고, 관리자 페이지에서 글과 사진을 수정한 뒤 미리 보고 반영할 수 있도록 구성했습니다.'
+ }
+}
 function render(d){
  let s=assets.page.replaceAll('김경태',()=>e(d.name))
  .replace(/<h1>.*?<\/p>/,()=>'<h1>'+e(d.name)+'</h1><p>'+e(d.tag)+'</p>')
@@ -17,10 +27,12 @@ function render(d){
  const pics=photos.map(p=>'<a href="'+p+'" target="_blank" rel="noopener"><img loading="lazy" src="'+p+'" alt="'+e(title)+' 사진"></a>').join('')
  return '<button aria-haspopup="dialog">'+e(title)+(k==='etc'?'<small>'+e(body)+'</small>':'')+'</button><template>'+pics+paras(body)+'</template>'
  }).join('')
- return start+'<nav aria-label="'+title+'">'+items+'</nav></section>'
+ const lines=k==='work'?d.otherWork.split(/\r?\n/).map(x=>x.trim().replace(/^\d+[.)]\s+/, '')).filter(Boolean):[]
+ const extra=lines.length?'<div class="other-work"><h3>기타 행정업무</h3><ol>'+lines.map(line=>'<li>'+e(line)+'</li>').join('')+'</ol></div>':''
+ return start+'<nav aria-label="'+title+'">'+items+'</nav>'+extra+'</section>'
  })
  }
- return s.replace('</style>','.story img{width:100%;max-height:40vh;object-fit:contain;border-radius:12px}nav small{display:block;font-size:16px;font-weight:400;white-space:pre-line}#etc nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}dialog{overflow-wrap:anywhere}nav button{overflow-wrap:anywhere}</style>')
+ return s.replace('</style>','.other-work{margin-top:26px;border-top:1px solid var(--line);padding:18px 4px 0}.other-work h3{font-size:20px;margin:0 0 8px}.other-work ol{padding-left:1.45em;margin:0}.other-work li{background:none;border:none;border-radius:0;list-style:decimal;padding:3px 0 3px 4px;font-size:16px;font-weight:400;overflow-wrap:anywhere}.other-work li::marker{color:var(--accent);font-weight:600}.story img{width:100%;max-height:40vh;object-fit:contain;border-radius:12px}nav small{display:block;font-size:16px;font-weight:400;white-space:pre-line}#etc nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}dialog{overflow-wrap:anywhere}nav button{overflow-wrap:anywhere}</style>')
 }
 function send(data,type='text/html; charset=utf-8',status=200,headers={}){
  return new Response(data,{status,headers:{'content-type':type,'cache-control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN',...headers}})
@@ -54,6 +66,7 @@ export default {async fetch(req,env){
  if(!['/','/index.html','/preview/','/preview','/draft/','/api/content'].includes(path))return json({},404)
  const obj=await b.get('content-v1.json')
  const state=obj?await obj.json():{live:assets.seed,draft:assets.seed,updated:null,published:null}
+ upgradeWork(state.live);upgradeWork(state.draft)
  if(path==='/api/content'){
  if(req.method==='GET')return json({...state,version:obj?.etag||''})
  if(req.method!=='POST'||Number(req.headers.get('content-length'))>1500000)return json({},413)
