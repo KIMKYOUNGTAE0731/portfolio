@@ -87,23 +87,36 @@ function logEditor(box,item){
  function refresh(){
  area.replaceChildren()
  el('h2',area,'여행 일지')
- el('p',area,'한 나라당 한 줄씩 입력하세요. 방문한 곳은 자동으로 색칠되고 최신 여행부터 표시됩니다. 동행자도 공개되므로 가족, 친구 등으로 적어 주세요.')
+ el('p',area,'여행 한 건에 여러 국가를 선택할 수 있어요. 같은 달에 다녀왔다면 시작과 종료 월을 같게 입력하세요. 방문한 곳은 자동으로 색칠되고 최신 여행부터 표시됩니다. 동행자도 공개되므로 가족, 친구 등으로 적어 주세요.')
  list.forEach((t,i)=>{
  const line=el('div',area,null,'trip')
- for(const [key,title] of [['start','출발일'],['end','종료일'],['country','국가·지역'],['with','동행자']]){
- const l=el('label',line,title)
- const n=el(key==='country'?'select':'input',l)
- if(key==='country'){
- n.add(new Option('선택',''))
- for(const [code,name] of places)n.add(new Option(name,code))
- }else if(key==='with'){n.placeholder='선택 사항';n.maxLength=80}
- else n.type='date'
- n.value=t[key]
+ const month=el('label',line,'연·월만 표시')
+ month.style.gridColumn='1/-1'
+ const toggle=el('input',month);toggle.type='checkbox';toggle.style.cssText='width:auto;display:inline;margin-left:10px'
+ toggle.checked=t.start?.length===7||t.end?.length===7||(!t.start&&!t.end&&t.monthOnly)
+ toggle.onchange=()=>{
+ t.monthOnly=toggle.checked
+ for(const key of ['start','end'])t[key]=toggle.checked?t[key].slice(0,7):''
+ changed();refresh()
+ }
+ for(const [key,title] of [['start','출발'],['end','종료'],['city','도시'],['with','동행자·여행 목적']]){
+ const l=el('label',line,title),n=el('input',l)
+ if(key==='city'||key==='with'){n.placeholder='선택 사항';n.maxLength=80}
+ else n.type=toggle.checked?'month':'date'
+ n.value=t[key]||''
  n.oninput=n.onchange=()=>{t[key]=n.value;changed()}
  }
+ const countries=el('div',line);countries.style.gridColumn='1/-1'
+ const codes=[t.country,...(t.extra||[])].filter(Boolean)
+ function assign(selected){t.country=selected[0]||'';t.extra=selected.slice(1);changed();refresh()}
+ codes.forEach(code=>{const chip=btn(countries,countryNames[code]+' ×',()=>assign(codes.filter(c=>c!==code)));chip.style.margin='0 5px 5px 0'})
+ const select=el('select',countries);select.setAttribute('aria-label','방문 국가·지역 추가')
+ select.add(new Option('국가·지역 추가',''))
+ for(const [code,name] of places)if(!codes.includes(code))select.add(new Option(name,code))
+ select.onchange=()=>{if(select.value)assign([...codes,select.value])}
  btn(line,'삭제',()=>{if(confirm('이 여행 기록을 삭제할까요?')){list.splice(i,1);refresh();changed()}},'danger')
  })
- btn(area,'＋ 여행 추가',()=>{if(list.length>=500)return;list.push({start:'',end:'',country:'',with:''});refresh();changed();[...area.querySelectorAll('.trip')].at(-1).querySelector('input').focus()})
+ btn(area,'＋ 여행 추가',()=>{if(list.length>=500)return;list.push({start:'',end:'',country:'',with:'',monthOnly:true});refresh();changed();[...area.querySelectorAll('.trip')].at(-1).querySelector('input').focus()})
  }
  refresh()
 }
