@@ -4,6 +4,10 @@ const valid=d=>d&&typeof d.otherWork==='string'&&typeof d.otherStudent==='string
 const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paras=s=>s.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+e(t).replaceAll('\n','<br>')+'</p>').join('')
 function upgradeWork(d){
+ if(!d.basketballRenamed){
+ for(const item of d.life)if(item.title.trim()==="농구 동아리")item.title="농구"
+ d.basketballRenamed=true
+ }
  if(typeof d.otherStudent!=='string'){
  const old=d.student.find(x=>x.title.trim()==='인턴 및 아르바이트 경험')
  d.otherStudent=old?(old.body===assets.seed.student[2].body?'학생지원팀 근로장학생 · 2년':old.body):''
