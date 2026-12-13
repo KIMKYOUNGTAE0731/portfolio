@@ -79,47 +79,6 @@ function photos(box,item){
  }
  el('p',box,'사진은 선택 즉시 업로드됩니다. '+(item?'항목당 최대 8장. ':'')+'변경한 구성을 유지하려면 초안을 저장하세요.')
 }
-const countryNames=/*COUNTRIES*/;
-function logEditor(box,item){
- const area=el('div',box,null,'journal')
- const list=item.trips??=[]
- const places=Object.entries(countryNames).sort((a,b)=>a[1].localeCompare(b[1],'ko'))
- function refresh(){
- area.replaceChildren()
- el('h2',area,'여행 일지')
- el('p',area,'여행 한 건에 여러 국가를 선택할 수 있어요. 같은 달에 다녀왔다면 시작과 종료 월을 같게 입력하세요. 방문한 곳은 자동으로 색칠되고 최신 여행부터 표시됩니다. 동행자도 공개되므로 가족, 친구 등으로 적어 주세요.')
- list.forEach((t,i)=>{
- const line=el('div',area,null,'trip')
- const month=el('label',line,'연·월만 표시')
- month.style.gridColumn='1/-1'
- const toggle=el('input',month);toggle.type='checkbox';toggle.style.cssText='width:auto;display:inline;margin-left:10px'
- toggle.checked=t.start?.length===7||t.end?.length===7||(!t.start&&!t.end&&t.monthOnly)
- toggle.onchange=()=>{
- t.monthOnly=toggle.checked
- for(const key of ['start','end'])t[key]=toggle.checked?t[key].slice(0,7):''
- changed();refresh()
- }
- for(const [key,title] of [['start','출발'],['end','종료'],['city','도시'],['with','동행자·여행 목적']]){
- const l=el('label',line,title),n=el('input',l)
- if(key==='city'||key==='with'){n.placeholder='선택 사항';n.maxLength=80}
- else n.type=toggle.checked?'month':'date'
- n.value=t[key]||''
- n.oninput=n.onchange=()=>{t[key]=n.value;changed()}
- }
- const countries=el('div',line);countries.style.gridColumn='1/-1'
- const codes=[t.country,...(t.extra||[])].filter(Boolean)
- function assign(selected){t.country=selected[0]||'';t.extra=selected.slice(1);changed();refresh()}
- codes.forEach(code=>{const chip=btn(countries,countryNames[code]+' ×',()=>assign(codes.filter(c=>c!==code)));chip.style.margin='0 5px 5px 0'})
- const select=el('select',countries);select.setAttribute('aria-label','방문 국가·지역 추가')
- select.add(new Option('국가·지역 추가',''))
- for(const [code,name] of places)if(!codes.includes(code))select.add(new Option(name,code))
- select.onchange=()=>{if(select.value)assign([...codes,select.value])}
- btn(line,'삭제',()=>{if(confirm('이 여행 기록을 삭제할까요?')){list.splice(i,1);refresh();changed()}},'danger')
- })
- btn(area,'＋ 여행 추가',()=>{if(list.length>=500)return;list.push({start:'',end:'',country:'',with:'',monthOnly:true});refresh();changed();[...area.querySelectorAll('.trip')].at(-1).querySelector('input').focus()})
- }
- refresh()
-}
 function draw(){
  const side=$('aside');side.replaceChildren();editor.replaceChildren()
  for(const [key,label] of Object.entries(names))btn(side,label,()=>{k=key;idx=0;draw()},k===key?'on':'')
@@ -139,7 +98,9 @@ function draw(){
  el('small',list,'한 줄에 한 항목씩 적으면 카드 아래에 번호가 자동으로 붙습니다.')
  }
  const item=arr[idx];if(!item)return
- const box=el('article',editor);nav.after(box);field(box,item,'title','항목 제목');if(k==='life'&&(item.trips||item.title==='여행'))logEditor(box,item);field(box,item,'body','상세 내용',true);photos(box,item)
+ const box=el('article',editor);nav.after(box);
+ if(k==='life'&&(item.trips||item.title==='여행')){photos(box,item);return}
+ field(box,item,'title','항목 제목');field(box,item,'body','상세 내용',true);photos(box,item)
  const row=el('div',box,null,'row')
  function move(j){arr.splice(idx,1);arr.splice(j,0,item);idx=j;changed();draw()}
  if(idx)btn(row,'앞으로 이동',()=>move(idx-1))
@@ -149,7 +110,6 @@ function draw(){
 async function save(publish=false){
  if(!d||busy)return false
  if(publish){
- if(d.life.some(item=>item.trips?.some(t=>!t.start||!t.end||!t.country||t.end<t.start))){say('취미에서 여행 국가와 출발일·종료일을 확인하세요.');return false}
  for(const key of Object.keys(names))if(key!=='about'&&d[key].some(x=>!x.title.trim())){say(names[key]+'에 빈 제목이 있습니다.');return false}
  if(!d.name.trim()){say('이름을 입력하세요.');return false}
  if(!confirm('모든 탭의 초안을 공개 포트폴리오에 반영할까요?'))return false
