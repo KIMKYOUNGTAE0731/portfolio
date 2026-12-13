@@ -89,12 +89,12 @@ function draw(){
  const arr=d[k],nav=el('nav',editor)
  arr.forEach((item,i)=>btn(nav,item.title||'제목 없음',()=>{idx=i;draw()},i===idx?'on':''))
  btn(nav,'＋ 항목 추가',()=>{if(arr.length>=80)return;idx=arr.push({title:'',body:'',photos:[]})-1;changed();draw();$('article input').focus()})
- if(k==='work'){
+ if(k==='work'||k==='student'){
  const list=el('article',editor)
- field(list,d,'otherWork','기타 행정업무',true)
+ field(list,d,k==='work'?'otherWork':'otherStudent',k==='work'?'기타 행정업무':'기타 경험',true)
  list.querySelector('textarea').rows=4
  list.querySelector('textarea').style.minHeight='110px'
- el('small',list,'한 줄에 한 업무씩 적으면 경력 카드 아래에 번호가 자동으로 붙습니다.')
+ el('small',list,'한 줄에 한 항목씩 적으면 카드 아래에 번호가 자동으로 붙습니다.')
  }
  const item=arr[idx];if(!item)return
  const box=el('article',editor);nav.after(box);field(box,item,'title','항목 제목');field(box,item,'body','상세 내용',true);photos(box,item)
