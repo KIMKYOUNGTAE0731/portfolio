@@ -4,14 +4,31 @@ const valid=d=>d&&typeof d.otherWork==='string'&&typeof d.otherStudent==='string
 const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paras=s=>s.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+e(t).replaceAll('\n','<br>')+'</p>').join('')
 const world=assets.world
+world.AU[0]='호주'
+const tripCodes=t=>[t.country,...(t.extra||[])]
+function importTrips(d,records){
+ if(!records||d.tripImportDec26)return
+ const item=d.life.find(i=>i.title.trim()==='여행')||d.life.find(i=>i.trips)
+ if(!item)return
+ for(const t of JSON.parse(records)){
+ const match=item.trips.find(r=>r.country===t.country&&r.start?.slice(0,7)===t.start&&(!r.city||r.city===t.city))
+ if(!match)item.trips.push(t)
+ else{
+ match.city||=t.city
+ match.with||=t.with
+ match.extra=[...new Set([...(match.extra||[]),...t.extra])]
+ }
+ }
+ d.tripImportDec26=true
+}
 const known=c=>typeof c==='string'&&Object.hasOwn(world,c)
-const dateOK=t=>typeof t==='string'&&/^\d{4}-\d\d-\d\d$/.test(t)&&!isNaN(Date.parse(t))&&new Date(t).toISOString().startsWith(t+'T')
+const dateOK=t=>typeof t==='string'&&(/^\d{4}-(0[1-9]|1[0-2])$/.test(t)||/^\d{4}-\d\d-\d\d$/.test(t)&&!isNaN(Date.parse(t))&&new Date(t).toISOString().startsWith(t+'T'))
 function validTrips(d,publish){
- return d.life.every(i=>i.trips===undefined||(Array.isArray(i.trips)&&i.trips.length<=500&&i.trips.every(t=>t&&typeof t.with==='string'&&t.with.length<=80&&(known(t.country)||!publish&&t.country==='')&&(dateOK(t.start)||!publish&&t.start==='')&&(dateOK(t.end)||!publish&&t.end==='')&&(!publish||t.end>=t.start))))
+ return d.life.every(i=>i.trips===undefined||(Array.isArray(i.trips)&&i.trips.length<=500&&i.trips.every(t=>t&&(t.city===undefined||typeof t.city==='string'&&t.city.length<=80)&&(t.extra===undefined||Array.isArray(t.extra)&&t.extra.length<=60&&t.extra.every(known))&&typeof t.with==='string'&&t.with.length<=80&&(known(t.country)||!publish&&t.country==='')&&(dateOK(t.start)||!publish&&t.start==='')&&(dateOK(t.end)||!publish&&t.end==='')&&(!publish||t.end>=t.start))))
 }
 function travelLog(input){
  const trips=input.filter(t=>known(t.country)&&dateOK(t.start)&&dateOK(t.end)&&t.start<=t.end).sort((a,b)=>b.start.localeCompare(a.start))
- const ids=new Set(trips.map(t=>t.country))
+ const ids=new Set(trips.flatMap(tripCodes))
  let markers=''
  const paths=Object.entries(world).map(([code,[label,path,x,y,tiny]])=>{
  const on=ids.has(code)
@@ -19,7 +36,7 @@ function travelLog(input){
  return '<path d="'+path+'" class="'+(on?'visited':'land')+'"><title>'+label+'</title></path>'
  }).join('')
  const date=s=>s.replaceAll('-','.')
- const rows=trips.map(t=>'<li><div><time>'+date(t.start)+' ~ '+date(t.end)+'</time><strong>'+world[t.country][0]+'</strong><span>'+e(t.with)+'</span></div></li>').join('')
+ const rows=trips.map(t=>'<li><div><time>'+date(t.start)+(t.start===t.end?'':' ~ '+date(t.end))+'</time><strong>'+tripCodes(t).map(code=>world[code][0]).join(', ')+(t.city?' '+e(t.city):'')+'</strong><span>'+e(t.with)+'</span></div></li>').join('')
  return `<div class="travel"><div class="legend">방문 국가·지역 ${ids.size}곳</div>
  <svg viewBox="0 0 1000 525" role="img" aria-label="세계지도 · ${[...ids].map(c=>world[c][0]).join(', ')||'방문 기록 없음'}">${paths}${markers}</svg>
  <small>지도 · Natural Earth / world-atlas</small>
@@ -117,6 +134,7 @@ export default {async fetch(req,env){
  const obj=await b.get('content-v1.json')
  const state=obj?await obj.json():{live:structuredClone(assets.seed),draft:structuredClone(assets.seed),updated:null,published:null}
  upgradeWork(state.live);upgradeWork(state.draft)
+ for(const d of [state.live,state.draft])importTrips(d,env.INITIAL_TRIPS_202612)
  if(path==='/api/content'){
  if(req.method==='GET')return json({...state,version:obj?.etag||''})
  if(req.method!=='POST'||Number(req.headers.get('content-length'))>1500000)return json({},413)
