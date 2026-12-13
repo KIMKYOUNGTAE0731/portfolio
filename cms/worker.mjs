@@ -22,17 +22,16 @@ function render(d){
  return !value?'':x.replace(/<\/svg>.*?(?=<\/)/,()=>'</svg>'+e(value)).replace(/href=".*?"/,()=> 'href="'+(i?'mailto:'+e(d.email):'tel:'+d.phone.replace(/[^0-9+]/g,''))+'"')
  }).join('')+'</address>')
  for(const k of groups){
- s=s.replace(new RegExp('(<section hidden id="'+k+'"><h2>(.*?)</h2>).*?</section>','s'),(_,start,title)=>{
+ const title={work:'주요 경력 및 성과',student:'대학 시절 주요 활동',etc:'자격·교육·봉사활동',intro:'자기소개서',life:'취미 및 관심사'}[k]
  const items=d[k].map(({title,body,photos})=>{
  const pics=photos.map(p=>'<a href="'+p+'" target="_blank" rel="noopener"><img loading="lazy" src="'+p+'" alt="'+e(title)+' 사진"></a>').join('')
  return '<button aria-haspopup="dialog">'+e(title)+(k==='etc'?'<small>'+e(body)+'</small>':'')+'</button><template>'+pics+paras(body)+'</template>'
  }).join('')
  const lines=k==='work'?d.otherWork.split(/\r?\n/).map(x=>x.trim().replace(/^\d+[.)]\s+/, '')).filter(Boolean):[]
  const extra=lines.length?'<div class="other-work"><h3>기타 행정업무</h3><ol>'+lines.map(line=>'<li>'+e(line)+'</li>').join('')+'</ol></div>':''
- return start+'<nav aria-label="'+title+'">'+items+'</nav>'+extra+'</section>'
- })
+ s=s.replace('<!--'+k+'-->',()=>'<nav aria-label="'+title+'">'+items+'</nav>'+extra)
  }
- return s.replace('</style>','.other-work{margin-top:26px;border-top:1px solid var(--line);padding:18px 4px 0}.other-work h3{font-size:20px;margin:0 0 8px}.other-work ol{padding-left:1.45em;margin:0}.other-work li{background:none;border:none;border-radius:0;list-style:decimal;padding:3px 0 3px 4px;font-size:16px;font-weight:400;overflow-wrap:anywhere}.other-work li::marker{color:var(--accent);font-weight:600}.story img{width:100%;max-height:40vh;object-fit:contain;border-radius:12px}nav small{display:block;font-size:16px;font-weight:400;white-space:pre-line}#etc nav{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}dialog{overflow-wrap:anywhere}nav button{overflow-wrap:anywhere}</style>')
+ return s.replace('</style>','.other-work{margin-top:26px;border-top:1px solid var(--line);padding:18px 4px 0}.other-work h3{font-size:20px;margin:0 0 8px}.other-work ol{padding-left:1.45em;margin:0}.other-work li{background:none;border:none;border-radius:0;list-style:decimal;padding:3px 0 3px 4px;font-size:16px;font-weight:400;overflow-wrap:anywhere}.other-work li::marker{color:var(--accent);font-weight:600}.story img{width:100%;max-height:40vh;object-fit:contain;border-radius:12px}nav small{display:block;font-size:16px;font-weight:400;white-space:pre-line}dialog{overflow-wrap:anywhere}nav button{overflow-wrap:anywhere}</style>')
 }
 function send(data,type='text/html; charset=utf-8',status=200,headers={}){
  return new Response(data,{status,headers:{'content-type':type,'cache-control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Referrer-Policy':'no-referrer','X-Frame-Options':'SAMEORIGIN',...headers}})
