@@ -111,7 +111,9 @@ let pos=0,items=[]
 function show(i){
  pos=(i+items.length)%items.length
  const current=items[pos]
- modal.querySelector('h2').textContent=current.textContent
+ const label=current.cloneNode(true)
+ label.querySelector('small')?.remove()
+ modal.querySelector('h2').textContent=label.textContent.trim()
  modal.querySelector('#group').textContent=current.parentElement.getAttribute('aria-label')
  modal.querySelector('.story').replaceChildren(current.nextElementSibling.content.cloneNode(true))
  modal.querySelector('output').textContent=(pos+1)+' / '+items.length
