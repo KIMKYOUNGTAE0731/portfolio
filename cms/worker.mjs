@@ -1,9 +1,17 @@
 const groups=['work','student','etc','intro','life']
 const photo=p=>typeof p==='string'&&/^\/media\/[a-f0-9-]{36}$/.test(p)
-const valid=d=>d&&typeof d.otherWork==='string'&&Object.keys(assets.seed).every(k=>groups.includes(k)?Array.isArray(d[k])&&d[k].length<=80&&d[k].every(i=>i&&typeof i.title==='string'&&typeof i.body==='string'&&Array.isArray(i.photos)&&i.photos.length<=8&&i.photos.every(photo)):typeof d[k]==='string')&&(d.photo==='/profile.png'||photo(d.photo))
+const valid=d=>d&&typeof d.otherWork==='string'&&typeof d.otherStudent==='string'&&Object.keys(assets.seed).every(k=>groups.includes(k)?Array.isArray(d[k])&&d[k].length<=80&&d[k].every(i=>i&&typeof i.title==='string'&&typeof i.body==='string'&&Array.isArray(i.photos)&&i.photos.length<=8&&i.photos.every(photo)):typeof d[k]==='string')&&(d.photo==='/profile.png'||photo(d.photo))
 const e=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const paras=s=>s.split(/\n\s*\n/).filter(Boolean).map(t=>'<p>'+e(t).replaceAll('\n','<br>')+'</p>').join('')
 function upgradeWork(d){
+ if(typeof d.otherStudent!=='string'){
+ const old=d.student.find(x=>x.title.trim()==='인턴 및 아르바이트 경험')
+ d.otherStudent=old?(old.body===assets.seed.student[2].body?'학생지원팀 근로장학생 · 2년':old.body):''
+ if(old){
+ d.otherStudentPhotos=old.photos
+ Object.assign(old,{title:'Pazmani Summer Law School',body:'Pazmani Summer Law School에 참여했습니다.',photos:[]})
+ }
+ }
  if(!d.eventFocus){
  if(d.tag===assets.seed.tag)d.tag='행사 기획 · 현장 운영 · 대학행정'
  if(d.bio===assets.seed.bio)d.bio=`가톨릭대학교 대학혁신지원사업행정팀에서 학생 프로그램을 기획하고 현장을 운영합니다. 제가 가장 자신 있는 일은 학생들을 직접 만나 참여를 이끌어내는 일입니다.
@@ -42,8 +50,8 @@ function render(d){
  const pics=photos.map(p=>'<a href="'+p+'" target="_blank" rel="noopener"><img loading="lazy" src="'+p+'" alt="'+e(title)+' 사진"></a>').join('')
  return '<button aria-haspopup="dialog">'+e(title)+(k==='etc'?'<small>'+e(body)+'</small>':'')+'</button><template>'+pics+paras(body)+'</template>'
  }).join('')
- const lines=k==='work'?d.otherWork.split(/\r?\n/).map(x=>x.trim().replace(/^\d+[.)]\s+/, '')).filter(Boolean):[]
- const extra=lines.length?'<div class="other-work"><h3>기타 행정업무</h3><ol>'+lines.map(line=>'<li>'+e(line)+'</li>').join('')+'</ol></div>':''
+ const lines=(k==='work'?d.otherWork:k==='student'?d.otherStudent:'').split(/\r?\n/).map(x=>x.trim().replace(/^\d+[.)]\s+/, '')).filter(Boolean)
+ const extra=lines.length?'<div class="other-work"><h3>'+(k==='student'?'기타 경험':'기타 행정업무')+'</h3><ol>'+lines.map(line=>'<li>'+e(line)+'</li>').join('')+'</ol></div>':''
  s=s.replace('<!--'+k+'-->',()=>'<nav aria-label="'+title+'">'+items+'</nav>'+extra)
  }
  return s.replace('</style>','.other-work{margin-top:26px;border-top:1px solid var(--line);padding:18px 4px 0}.other-work h3{font-size:20px;margin:0 0 8px}.other-work ol{padding-left:1.45em;margin:0}.other-work li{background:none;border:none;border-radius:0;list-style:decimal;padding:3px 0 3px 4px;font-size:16px;font-weight:400;overflow-wrap:anywhere}.other-work li::marker{color:var(--accent);font-weight:600}.story img{width:100%;max-height:40vh;object-fit:contain;border-radius:12px}nav small{display:block;font-size:16px;font-weight:400;white-space:pre-line}dialog{overflow-wrap:anywhere}nav button{overflow-wrap:anywhere}</style>')
