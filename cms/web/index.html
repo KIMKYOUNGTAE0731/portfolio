@@ -45,6 +45,23 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:850px){.columns{grid-template-columns:1fr;gap:26px}main>section:not(#home){min-height:0;padding:48px 0}header{gap:4px;padding-block:7px}.links{padding-bottom:1px}#theme{width:36px;height:36px}.columns button{min-height:54px;padding:12px 14px}#life{margin-bottom:70px}.columns small{font-size:15px}#toplink{right:10px;bottom:12px}}
 @media(max-width:390px){.links{justify-content:center;column-gap:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+dialog:has(.travel){width:min(94%,820px);max-height:90svh;padding:clamp(16px,3vw,30px)}
+dialog:has(.travel) h2{margin:6px 0 12px}
+.travel{margin-bottom:16px}
+.travel svg{margin:0;width:100%;height:auto;display:block;background:var(--card);border-radius:16px;stroke:var(--base);stroke-width:.7;fill-rule:evenodd}
+.land{fill:#c9cedf}.dark .land{fill:#404965}
+.visited,.travel circle,.legend:before{fill:var(--accent);background:var(--accent)}
+.travel circle{stroke-width:1.8}
+.legend{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:600;margin-bottom:8px}
+.legend:before{content:'';width:11px;height:11px;border-radius:3px}
+.travel small{display:block;text-align:right;font-size:12px;opacity:.72;margin:4px 0}
+.travel summary{cursor:pointer;font-weight:700;padding:9px 0}
+.travel ol{margin:0;padding-left:28px}
+.travel li{border-top:1px solid var(--line);padding:10px 2px}
+.travel li::marker{color:var(--accent);font-weight:600}
+.travel li div{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:10px;align-items:baseline}
+.travel time{font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:610px){.travel li div{grid-template-columns:1fr 1fr;gap:3px}.travel time{grid-column:1/-1}}
 </style><body class="dark"><script>try{if(localStorage.getItem('theme')==='light')document.body.classList.remove('dark')}catch{}</script><canvas aria-hidden="true"></canvas><header><a href="#home">김경태</a><div class="links"><a href="#home">홈</a><a href="#about">소개</a><a href="#work">경력</a><a href="#student">대학 활동</a><a href="#skills">역량 및 자기소개</a><a href="#life">취미</a></div><button id="theme" aria-label="화면 밝기 전환">☾</button></header><main><section id="home"><div class="hero"><h1>김경태</h1><p>대학행정　·　사업기획　·　데이터 분석</p><a href="#about" aria-label="소개 보기">↓</a></div></section><section id="about"><div class="about"><img src="/profile.png" alt="김경태"><div><h2>안녕하세요, 김경태입니다.</h2><p>가톨릭대학교 대학혁신지원사업행정팀에서 학생 프로그램을 기획하고, 사업비와 성과를 관리합니다.</p><p>학생들이 학교에 의견을 전하는 방법부터 담당자가 매일 쓰는 업무 도구까지, 더 편하게 바꿀 수 있는 일을 찾는 걸 좋아합니다.</p><p>가톨릭대학교 법학과 졸업 · 육군 만기 전역</p><address><a href="tel:+821083762256"><svg viewBox="0 0 24 24"><path d="M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-4 1Q4 18 3 6q0-3 1-3Z"/></svg>010-8376-2256</a>
 <a href="mailto:bluektyh@naver.com"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>bluektyh@naver.com</a><span class="location"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5.4-8 12-8 12S4 15.4 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>경기도 부천시 역곡동</span></address></div></div></section>
 <section id="work"><h2>주요 경력 및 성과</h2><!--work--></section>
