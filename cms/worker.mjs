@@ -26,22 +26,6 @@ const dateOK=t=>typeof t==='string'&&(/^\d{4}-(0[1-9]|1[0-2])$/.test(t)||/^\d{4}
 function validTrips(d,publish){
  return d.life.every(i=>i.trips===undefined||(Array.isArray(i.trips)&&i.trips.length<=500&&i.trips.every(t=>t&&(t.city===undefined||typeof t.city==='string'&&t.city.length<=80)&&(t.extra===undefined||Array.isArray(t.extra)&&t.extra.length<=60&&t.extra.every(known))&&typeof t.with==='string'&&t.with.length<=80&&(known(t.country)||!publish&&t.country==='')&&(dateOK(t.start)||!publish&&t.start==='')&&(dateOK(t.end)||!publish&&t.end==='')&&(!publish||t.end>=t.start))))
 }
-function travelLog(input){
- const trips=input.filter(t=>known(t.country)&&dateOK(t.start)&&dateOK(t.end)&&t.start<=t.end).sort((a,b)=>b.start.localeCompare(a.start))
- const ids=new Set(trips.flatMap(tripCodes))
- let markers=''
- const paths=Object.entries(world).map(([code,[label,path,x,y,tiny]])=>{
- const on=ids.has(code)
- if(on&&tiny)markers+='<circle cx="'+x+'" cy="'+y+'" r="5"><title>'+label+'</title></circle>'
- return '<path d="'+path+'" class="'+(on?'visited':'land')+'"><title>'+label+'</title></path>'
- }).join('')
- const date=s=>s.replaceAll('-','.')
- const rows=trips.map(t=>'<li><div><time>'+date(t.start)+(t.start===t.end?'':' ~ '+date(t.end))+'</time><strong>'+tripCodes(t).map(code=>world[code][0]).join(', ')+(t.city?' '+e(t.city):'')+'</strong><span>'+e(t.with)+'</span></div></li>').join('')
- return `<div class="travel"><div class="legend">방문 국가·지역 ${ids.size}곳</div>
- <svg viewBox="0 0 1000 525" role="img" aria-label="세계지도 · ${[...ids].map(c=>world[c][0]).join(', ')||'방문 기록 없음'}">${paths}${markers}</svg>
- <small>지도 · Natural Earth / world-atlas</small>
- <details open><summary>여행 일지 · ${trips.length}건</summary>${rows?'<ol>'+rows+'</ol>':'<p>아직 등록된 여행 기록이 없습니다.</p>'}</details></div>`
-}
 function upgradeWork(d){
  for(const item of d.life)if(item.title.trim()==='여행'&&item.trips===undefined)item.trips=[]
 
@@ -93,7 +77,7 @@ function render(d){
  const title={work:'주요 경력 및 성과',student:'대학 시절 주요 활동',etc:'자격·교육·봉사활동',intro:'자기소개서',life:'취미 및 관심사'}[k]
  const items=d[k].map(({title,body,photos,trips})=>{
  const pics=photos.map(p=>'<a href="'+p+'" target="_blank" rel="noopener"><img loading="lazy" src="'+p+'" alt="'+e(title)+' 사진"></a>').join('')
- return '<button aria-haspopup="dialog">'+e(title)+(k==='etc'?'<small>'+e(body)+'</small>':'')+'</button><template>'+(k==='life'&&trips?travelLog(trips):'')+pics+paras(body)+'</template>'
+ return '<button aria-haspopup="dialog">'+e(title)+(k==='etc'?'<small>'+e(body)+'</small>':'')+'</button><template>'+(k==='life'&&trips?(pics||'<div style="aspect-ratio:16/9;border:1px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--accent)">여행 사진</div>'):pics+paras(body))+'</template>'
  }).join('')
  const lines=(k==='work'?d.otherWork:k==='student'?d.otherStudent:'').split(/\r?\n/).map(x=>x.trim().replace(/^\d+[.)]\s+/, '')).filter(Boolean)
  const extra=lines.length?'<div class="other-work"><h3>'+(k==='student'?'기타 경험':'기타 행정업무')+'</h3><ol>'+lines.map(line=>'<li>'+e(line)+'</li>').join('')+'</ol></div>':''
@@ -112,7 +96,7 @@ export default {async fetch(req,env){
  if(!owner&&(admin||path==='/draft/'))return send('<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리자 로그인</title><main style="font:17px/1.7 system-ui;margin:15vh auto;width:min(90%,440px)"><h1>포트폴리오 편집</h1><p>사이트 소유자의 ChatGPT 계정으로 로그인해 주세요.</p><a target="_top" href="/signin-with-chatgpt?return_to='+encodeURIComponent(path)+'">ChatGPT로 로그인</a></main></html>')
  if(path.startsWith('/api/')&&!owner)return json({},403)
  if(req.method==='POST'&&(req.headers.get('origin')!==u.origin||req.headers.get('x-editor')!=='1'))return json({},403)
- if(path==='/admin/'||path==='/admin')return send(assets.admin.replace('/*COUNTRIES*/',()=>JSON.stringify(Object.fromEntries(Object.entries(world).map(([k,v])=>[k,v[0]])))))
+ if(path==='/admin/'||path==='/admin')return send(assets.admin)
  if(path==='/profile.png')return send(Uint8Array.from(atob(assets.photo),x=>x.charCodeAt(0)),'image/png')
  if(path==='/card/'||path==='/card')return send(assets.card)
  if(path==='/api/photo'&&req.method==='POST'){
@@ -140,7 +124,7 @@ export default {async fetch(req,env){
  if(req.method!=='POST'||Number(req.headers.get('content-length'))>1500000)return json({},413)
  const {draft,version,publish}=await req.json()
  if(version!==(obj?.etag||''))return json({},409)
- if(!valid(draft)||!validTrips(draft,publish)||JSON.stringify(draft).length>480000)return json({},400)
+ if(!valid(draft)||!validTrips(draft,false)||JSON.stringify(draft).length>480000)return json({},400)
  state.draft=draft;state.updated=new Date().toISOString()
  if(publish){state.live=draft;state.published=state.updated}
  const saved=await b.put('content-v1.json',JSON.stringify(state),{onlyIf:obj?{etagMatches:obj.etag}:{etagDoesNotMatch:'*'}})
